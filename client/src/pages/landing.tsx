@@ -27,7 +27,7 @@ const SERVICES = [
 ];
 
 const STATS = [
-  { value: "10+", label: "Years Experience" },
+  { value: "20+", label: "Years Experience" },
   { value: "500+", label: "Jobs Completed" },
   { value: "24/7", label: "Emergency Service" },
   { value: "100%", label: "Licensed & Insured" },
@@ -36,7 +36,7 @@ const STATS = [
 const WHY = [
   { Icon: Tag, title: "Upfront Pricing", desc: "No hidden fees. We quote before we start." },
   { Icon: Clock, title: "Same-Day Service", desc: "For most repairs, we're there today." },
-  { Icon: Shield, title: "Licensed & Insured", desc: "Fully licensed Florida HVAC contractors." },
+  { Icon: Shield, title: "Licensed & Insured", desc: "Florida license CAC1822074. Fully insured." },
   { Icon: Users, title: "Family Owned", desc: "Local roots, personal accountability." },
 ];
 
@@ -150,7 +150,7 @@ export default function LandingPage() {
             transition: "all 0.6s ease" }}>
             <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#2563eb", display: "inline-block" }} />
             <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "0.8rem", color: "#60a5fa",
-              letterSpacing: "0.08em", fontWeight: 600 }}>PALM BEACH COUNTY, FL</span>
+              letterSpacing: "0.08em", fontWeight: 600 }}>PALM BEACH · BROWARD · MARTIN</span>
           </div>
 
           <h1 style={{ fontFamily: "'Oswald', sans-serif", fontSize: "clamp(3rem, 7vw, 6.5rem)",
@@ -166,7 +166,7 @@ export default function LandingPage() {
             color: "rgba(255,255,255,0.6)", maxWidth: "480px", lineHeight: 1.7, marginBottom: "2.5rem",
             opacity: heroLoaded ? 1 : 0, transform: heroLoaded ? "translateY(0)" : "translateY(24px)",
             transition: "all 0.7s ease 0.2s" }}>
-            Licensed HVAC experts serving Palm Beach County.
+            Licensed HVAC experts serving Palm Beach, Broward &amp; Martin counties.
             AC installation, repair, and maintenance — done right the first time.
           </p>
 
@@ -175,7 +175,7 @@ export default function LandingPage() {
             transition: "all 0.7s ease 0.3s" }}>
             <a href="/book" className="fa-btn-primary">BOOK A SERVICE &rarr;</a>
             <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-              <a href="tel:+5615775327" className="fa-btn-outline" style={{ justifyContent: "center" }}>
+              <a href="tel:+15615775327" className="fa-btn-outline" style={{ justifyContent: "center" }}>
                 <Phone size={15} />
                 (561) 577-5327
               </a>
@@ -273,7 +273,7 @@ export default function LandingPage() {
               </h2>
               <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "1rem", color: "rgba(255,255,255,0.55)",
                 lineHeight: 1.8, marginBottom: "2rem" }}>
-                We're a family-owned HVAC company based in Palm Beach County. Every job gets a licensed
+                We're a family-owned HVAC company based in Lantana, serving Palm Beach, Broward and Martin counties. Every job gets a licensed
                 technician, honest diagnostics, and a straightforward price — no commission-driven upselling.
               </p>
               <a href="/book" className="fa-btn-primary">GET A FREE QUOTE &rarr;</a>
@@ -322,7 +322,7 @@ export default function LandingPage() {
               <a href="/book" className="fa-btn-primary" style={{ fontSize: "1.1rem", padding: "1.1rem 3rem",
                 boxShadow: "0 0 50px rgba(37,99,235,0.35)" }}>BOOK NOW &rarr;</a>
               <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", alignItems: "center" }}>
-                <a href="tel:+5615775327" className="fa-btn-outline" style={{ padding: "1.1rem 2.5rem" }}>
+                <a href="tel:+15615775327" className="fa-btn-outline" style={{ padding: "1.1rem 2.5rem" }}>
                   <Phone size={16} />
                   (561) 577-5327
                 </a>
@@ -343,7 +343,7 @@ export default function LandingPage() {
             FERD<span style={{ color: "#2563eb" }}>AIR</span>
           </span>
           <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "0.8rem", color: "rgba(255,255,255,0.3)" }}>
-            &copy; {new Date().getFullYear()} FerdAir HVAC LLC &middot; Palm Beach County, FL &middot; Licensed & Insured
+            &copy; {new Date().getFullYear()} Ferdair LLC &middot; 451 Oleander Rd, Lantana, FL 33462 &middot; Lic. CAC1822074 &middot; Licensed & Insured
           </p>
           <a href="/book" style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "0.85rem",
             color: "#60a5fa", textDecoration: "none", fontWeight: 600 }}>Book Service &rarr;</a>
