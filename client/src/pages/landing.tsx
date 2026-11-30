@@ -1,354 +1,408 @@
-import { useState, useEffect, useRef } from "react";
-import { Snowflake, Wrench, ClipboardList, Thermometer, Wind, Zap, Tag, Clock, Shield, Users, Phone } from "lucide-react";
+import { useState, type FormEvent, type ReactNode, type ChangeEvent } from "react";
+import { Clock, Zap, ShieldCheck, CalendarClock, ArrowRight } from "lucide-react";
 
-function useReveal(threshold = 0.12) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const obs = new IntersectionObserver(
-      ([e]) => { if (e.isIntersecting) { setVisible(true); obs.disconnect(); } },
-      { threshold }
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [threshold]);
-  return { ref, visible };
-}
+const API_BASE = import.meta.env.VITE_API_URL || "https://hvac-management-api.onrender.com";
 
-const SERVICES = [
-  { Icon: Snowflake, title: "AC Installation & Replacement", desc: "New system installs, split systems, central air — sized right for your space and budget.", badge: "Most Popular" },
-  { Icon: Wrench, title: "AC & Heating Repair", desc: "Fast diagnostics, honest pricing. We fix it right the first time — no upselling, no runaround." },
-  { Icon: ClipboardList, title: "Preventive Maintenance", desc: "Seasonal tune-ups that extend system life, improve efficiency, and prevent costly breakdowns." },
-  { Icon: Thermometer, title: "Heat Pump Services", desc: "Installation, repair, and optimization of heat pump systems for year-round comfort." },
-  { Icon: Wind, title: "Air Quality & Duct Work", desc: "Duct cleaning, sealing, and air quality improvements for a cleaner, healthier home." },
-  { Icon: Zap, title: "Emergency Service", desc: "System down on the hottest day of the year? We respond fast when you need it most.", badge: "24/7" },
+const PHONE_DISPLAY = "(561) 403-4166";
+const PHONE_TEL = "tel:+15614034166";
+const LICENSE = "CAC1822074";
+
+const BLUE = "#125EA6";
+const NAVY = "#0F2A55";
+const INK = "#0F1B2D";
+const BODY = "#33404F";
+const MUTED = "#4A5668";
+const LINE = "#E3E9F1";
+const TINT = "#EEF4FB";
+
+const HERO_PHOTO = { src: "/images/crane-lift.jpg", alt: "New condenser lifted by crane at a condo building" };
+
+const SERVICE_TYPES = [
+  "AC Repair",
+  "AC Replacement",
+  "Maintenance / Tune-Up",
+  "Heat Pump",
+  "Ductwork / Air Quality",
+  "Commercial / Rooftop",
+  "Free Evaluation",
+  "Other",
 ];
 
-const STATS = [
-  { value: "20+", label: "Years Experience" },
-  { value: "500+", label: "Jobs Completed" },
-  { value: "24/7", label: "Emergency Service" },
-  { value: "100%", label: "Licensed & Insured" },
+const TIME_SLOTS = [
+  "8:00 AM – 10:00 AM",
+  "10:00 AM – 12:00 PM",
+  "12:00 PM – 2:00 PM",
+  "2:00 PM – 4:00 PM",
+  "4:00 PM – 6:00 PM",
+];
+
+const TRUST = [
+  { Icon: Clock, title: "20+ years", desc: "of experience on every job" },
+  { Icon: Zap, title: "Same-day service", desc: "on most repairs" },
+  { Icon: ShieldCheck, title: "Licensed & insured", desc: `FL ${LICENSE}` },
+  { Icon: CalendarClock, title: "24/7 emergency", desc: "when your AC quits" },
+];
+
+const SERVICES = [
+  { title: "AC Repair", desc: "Fast diagnostics and an honest fix. No commission-driven upselling." },
+  { title: "Installation & Replacement", desc: "New condensers and air handlers, sized right, strapped down and set level to code." },
+  { title: "Maintenance & Tune-ups", desc: "Yearly service that keeps Florida systems running and catches problems early." },
+  { title: "Heat Pumps", desc: "Install, repair and service for year-round comfort." },
+  { title: "Duct Work & Air Quality", desc: "Duct repair, sealing and cleaning for cleaner, more even air." },
+  { title: "Commercial & Rooftop", desc: "Condos, offices and crane-set rooftop equipment, planned for minimal downtime." },
+];
+
+const WORK = [
+  { src: "/images/crane-wide.jpg", alt: "Crane lifting a new unit to a condo rooftop", caption: "Crane lift to a condo rooftop" },
+  { src: "/images/install-blue-house.jpg", alt: "New condenser installed beside a home", caption: "Residential system replacement" },
+  { src: "/images/air-handler.jpg", alt: "New air handler installed in a closet", caption: "New air handler, closet install" },
+  { src: "/images/install-gray.jpg", alt: "New condenser on a concrete pad", caption: "Condenser changeout" },
 ];
 
 const WHY = [
-  { Icon: Tag, title: "Upfront Pricing", desc: "No hidden fees. We quote before we start." },
-  { Icon: Clock, title: "Same-Day Service", desc: "For most repairs, we're there today." },
-  { Icon: Shield, title: "Licensed & Insured", desc: "Florida license CAC1822074. Fully insured." },
-  { Icon: Users, title: "Family Owned", desc: "Local roots, personal accountability." },
+  { title: "Upfront pricing", desc: "You approve the price before we start." },
+  { title: "Clean installs", desc: "Leveled, strapped to code, cleaned up after." },
+  { title: "Homes & businesses", desc: "Residential, condo and commercial work." },
+  { title: "Local crew", desc: "Palm Beach, Broward & Martin counties." },
 ];
 
+const EMPTY_FORM = {
+  name: "",
+  phone: "",
+  email: "",
+  address: "",
+  service_type: SERVICE_TYPES[0],
+  preferred_date: "",
+  preferred_time: TIME_SLOTS[0],
+  notes: "",
+};
+
+function Eyebrow({ children, color = BLUE }: { children: ReactNode; color?: string }) {
+  return <p className="fa-eyebrow" style={{ color }}>{children}</p>;
+}
+
+function QuoteForm() {
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
+  const [error, setError] = useState<string | null>(null);
+
+  const set = (key: keyof typeof EMPTY_FORM) =>
+    (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
+      setForm((prev) => ({ ...prev, [key]: e.target.value }));
+
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const minDate = tomorrow.toISOString().split("T")[0];
+
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setStatus("sending");
+    setError(null);
+    try {
+      const res = await fetch(`${API_BASE}/api/bookings/public`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Something went wrong.");
+      setStatus("sent");
+      setForm(EMPTY_FORM);
+    } catch (err: any) {
+      setError(err?.message || "Something went wrong.");
+      setStatus("idle");
+    }
+  };
+
+  if (status === "sent") {
+    return (
+      <div className="fa-form" role="status" style={{ display: "flex", flexDirection: "column", gap: 14, justifyContent: "center" }}>
+        <h3 style={{ margin: 0, fontSize: 26, color: NAVY }}>Thanks — we got your request.</h3>
+        <p style={{ margin: 0, fontSize: 17, lineHeight: 1.6, color: BODY }}>
+          A licensed tech will call you to confirm a time, usually the same day. If it's an emergency, call us now at{" "}
+          <a href={PHONE_TEL} style={{ fontWeight: 700 }}>{PHONE_DISPLAY}</a>.
+        </p>
+        <button type="button" className="fa-link-btn" onClick={() => setStatus("idle")}>Send another request</button>
+      </div>
+    );
+  }
+
+  return (
+    <form className="fa-form fa-form-grid" onSubmit={onSubmit}>
+      <label className="fa-field">Name*
+        <input required type="text" value={form.name} onChange={set("name")} placeholder="Full name" autoComplete="name" />
+      </label>
+      <label className="fa-field">Phone*
+        <input required type="tel" value={form.phone} onChange={set("phone")} placeholder="(561) 555-0123" autoComplete="tel" />
+      </label>
+      <label className="fa-field">Email
+        <input type="email" value={form.email} onChange={set("email")} placeholder="you@email.com" autoComplete="email" />
+      </label>
+      <label className="fa-field">Service address*
+        <input required type="text" value={form.address} onChange={set("address")} placeholder="Street, city" autoComplete="street-address" />
+      </label>
+      <label className="fa-field">What do you need?*
+        <select required value={form.service_type} onChange={set("service_type")}>
+          {SERVICE_TYPES.map((s) => <option key={s}>{s}</option>)}
+        </select>
+      </label>
+      <div className="fa-field-pair">
+        <label className="fa-field">Preferred day*
+          <input required type="date" min={minDate} value={form.preferred_date} onChange={set("preferred_date")} />
+        </label>
+        <label className="fa-field">Time*
+          <select required value={form.preferred_time} onChange={set("preferred_time")}>
+            {TIME_SLOTS.map((t) => <option key={t}>{t}</option>)}
+          </select>
+        </label>
+      </div>
+      <label className="fa-field fa-span">Details
+        <textarea rows={4} value={form.notes} onChange={set("notes")} placeholder="What's happening with your system? Age of unit, any noises, etc." />
+      </label>
+      {error && (
+        <p className="fa-span" role="alert" style={{ margin: 0, color: "#B42318", fontWeight: 600 }}>
+          {error} Please try again or call {PHONE_DISPLAY}.
+        </p>
+      )}
+      <div className="fa-span" style={{ display: "flex", flexWrap: "wrap", gap: "12px 20px", alignItems: "center" }}>
+        <button type="submit" className="fa-btn fa-btn-blue" disabled={status === "sending"}>
+          {status === "sending" ? "SENDING…" : "REQUEST MY FREE QUOTE"}
+        </button>
+        <span style={{ color: MUTED, fontSize: 14 }}>We usually reply the same day.</span>
+      </div>
+    </form>
+  );
+}
+
 export default function LandingPage() {
-  const [navScrolled, setNavScrolled] = useState(false);
-  const [heroLoaded, setHeroLoaded] = useState(false);
-  const servicesReveal = useReveal();
-  const whyReveal = useReveal();
-  const ctaReveal = useReveal();
-
-  useEffect(() => {
-    setTimeout(() => setHeroLoaded(true), 80);
-    const h = () => setNavScrolled(window.scrollY > 40);
-    window.addEventListener("scroll", h);
-    return () => window.removeEventListener("scroll", h);
-  }, []);
-
   return (
     <>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700;900&family=DM+Sans:wght@400;500;600&display=swap');
-        * { box-sizing: border-box; margin: 0; padding: 0; }
+        @import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@1,700;1,800&display=swap');
         html { scroll-behavior: smooth; }
-        body { background: #0a0f1c; }
-        .fa-btn-primary {
-          display: inline-flex; align-items: center; gap: 0.5rem;
-          background: #2563eb; color: #fff;
-          padding: 1rem 2.4rem; border-radius: 6px; text-decoration: none;
-          font-family: 'Oswald', sans-serif; font-weight: 600; font-size: 1.05rem;
-          letter-spacing: 0.08em; transition: all 0.2s;
-          box-shadow: 0 0 30px rgba(37,99,235,0.35);
-        }
-        .fa-btn-primary:hover { background: #1d4ed8; transform: translateY(-2px); box-shadow: 0 8px 40px rgba(37,99,235,0.45); }
-        .fa-btn-outline {
-          display: inline-flex; align-items: center; gap: 0.5rem;
-          border: 1px solid rgba(255,255,255,0.2); color: rgba(255,255,255,0.8);
-          padding: 1rem 2rem; border-radius: 6px; text-decoration: none;
-          font-family: 'DM Sans', sans-serif; font-weight: 500; font-size: 1rem; transition: all 0.2s;
-        }
-        .fa-btn-outline:hover { border-color: rgba(37,99,235,0.5); color: #60a5fa; }
-        .service-card { background: #0d1117; padding: 2.2rem; position: relative; cursor: default;
-          border-left: 3px solid transparent; transition: all 0.25s ease; }
-        .service-card:hover { background: #131a2e; border-left-color: #2563eb; }
-        .grid-divider { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-          gap: 1.5px; background: rgba(255,255,255,0.06); }
-        .why-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: rgba(255,255,255,0.06); }
-        .why-card { background: #0a0f1c; padding: 2rem; }
-        .nav-mobile-btn { display: none; }
-        @media (max-width: 768px) {
-          .why-split { flex-direction: column !important; }
-          .why-grid { grid-template-columns: 1fr; }
-          .hero-btns { flex-direction: column; align-items: flex-start; }
-          .stats-row { gap: 1.5rem !important; flex-wrap: wrap; }
-          .nav-links { display: none !important; }
-          .nav-mobile-btn { display: inline-flex !important; }
+        body { background: #fff; }
+        .fa-page { font-family: 'Barlow', system-ui, sans-serif; color: ${INK}; background: #fff; }
+        .fa-page *, .fa-page *::before, .fa-page *::after { box-sizing: border-box; }
+        .fa-page a { color: ${BLUE}; }
+        .fa-page a:hover { color: ${NAVY}; }
+        .fa-wrap { max-width: 1200px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+        .fa-h { margin: 0; font-family: 'Barlow Condensed', sans-serif; font-style: italic; font-weight: 800; line-height: 1; color: ${NAVY}; }
+        .fa-eyebrow { margin: 0; font-weight: 700; letter-spacing: 0.14em; font-size: 14px; }
+        .fa-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 14px 24px; border-radius: 6px; font: inherit; font-weight: 700; font-size: 17px; letter-spacing: 0.05em; text-decoration: none; cursor: pointer; border: 2px solid transparent; transition: background .15s, color .15s, border-color .15s; }
+        .fa-page a.fa-btn-blue, .fa-btn-blue { background: ${BLUE}; color: #fff; }
+        .fa-page a.fa-btn-blue:hover, .fa-btn-blue:hover { background: ${NAVY}; color: #fff; }
+        .fa-btn-blue:disabled { opacity: .7; cursor: wait; }
+        .fa-page a.fa-btn-white { background: #fff; color: ${NAVY}; }
+        .fa-page a.fa-btn-white:hover { background: ${TINT}; color: ${NAVY}; }
+        .fa-page a.fa-btn-ghost { border-color: #fff; color: #fff; }
+        .fa-page a.fa-btn-ghost:hover { background: rgba(255,255,255,.12); color: #fff; }
+        .fa-page a.fa-btn-outline { border-color: ${BLUE}; color: ${BLUE}; }
+        .fa-page a.fa-btn-outline:hover { background: ${TINT}; color: ${NAVY}; }
+        .fa-nav a.fa-nav-link { color: ${INK}; text-decoration: none; font-weight: 600; }
+        .fa-nav a.fa-nav-link:hover { color: ${BLUE}; }
+        .fa-hero { display: flex; flex-wrap: wrap; }
+        .fa-hero-photo { flex: 1 1 560px; min-width: 0; min-height: 520px; background: ${LINE}; }
+        .fa-hero-photo img { width: 100%; height: 100%; min-height: 520px; object-fit: cover; display: block; }
+        .fa-hero-panel { flex: 1 1 420px; min-width: 0; background: ${BLUE}; color: #fff; padding: 56px 48px; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
+        .fa-trust { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); border: 1px solid ${LINE}; border-top: 0; }
+        .fa-trust > div { padding: 22px 24px; display: flex; gap: 14px; align-items: center; border-right: 1px solid ${LINE}; }
+        .fa-trust > div:last-child { border-right: 0; }
+        .fa-form { flex: 1 1 560px; min-width: 0; background: #fff; border: 1px solid #D6E1EE; border-radius: 10px; padding: 32px; }
+        .fa-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+        .fa-span { grid-column: 1 / -1; }
+        .fa-field-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .fa-field { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 15px; color: ${INK}; }
+        .fa-field input, .fa-field select, .fa-field textarea { font: inherit; font-weight: 400; color: ${INK}; padding: 11px 14px; border: 1px solid #B9C6D6; border-radius: 6px; min-height: 46px; background: #fff; width: 100%; }
+        .fa-field textarea { resize: vertical; }
+        .fa-field input:focus, .fa-field select:focus, .fa-field textarea:focus { outline: 2px solid ${BLUE}; outline-offset: 1px; border-color: ${BLUE}; }
+        .fa-field input::placeholder, .fa-field textarea::placeholder { color: #6B7685; }
+        .fa-link-btn { align-self: flex-start; background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: ${BLUE}; cursor: pointer; text-decoration: underline; min-height: 44px; }
+        .fa-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+        .fa-card { border: 1px solid ${LINE}; border-radius: 10px; padding: 28px; display: flex; flex-direction: column; gap: 10px; }
+        .fa-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+        .fa-gallery img { width: 100%; height: 340px; object-fit: cover; border-radius: 8px; display: block; }
+        .fa-why-grid { flex: 1 1 460px; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+        @media (max-width: 640px) {
+          .fa-hero-photo, .fa-hero-photo img { min-height: 300px; }
+          .fa-hero-panel { padding: 36px 24px; }
+          .fa-hero-panel h1 { font-size: 44px !important; }
+          .fa-h2 { font-size: 38px !important; }
+          .fa-form { padding: 22px; }
+          .fa-form-grid, .fa-why-grid { grid-template-columns: minmax(0, 1fr); }
+          .fa-trust > div { border-right: 0; border-bottom: 1px solid ${LINE}; }
+          .fa-trust > div:last-child { border-bottom: 0; }
         }
       `}</style>
 
-      {/* NAV */}
-      <nav style={{
-        position: "fixed", top: 0, left: 0, right: 0, zIndex: 100,
-        transition: "all 0.3s ease",
-        background: navScrolled ? "rgba(10,15,28,0.95)" : "transparent",
-        backdropFilter: navScrolled ? "blur(12px)" : "none",
-        borderBottom: navScrolled ? "1px solid rgba(37,99,235,0.15)" : "none",
-        padding: "1rem 2rem", display: "flex", alignItems: "center", justifyContent: "space-between",
-      }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
-          <span style={{ fontFamily: "'Oswald', sans-serif", fontSize: "1.5rem", fontWeight: 700, letterSpacing: "0.06em", color: "#fff" }}>
-            FERD<span style={{ color: "#2563eb" }}>AIR</span>
-          </span>
-        </div>
-        <div className="nav-links" style={{ display: "flex", gap: "2rem", alignItems: "center" }}>
-          {[["Services", "#services"], ["About", "#about"], ["Contact", "#contact"]].map(([label, href]) => (
-            <a key={label} href={href} style={{ color: "rgba(255,255,255,0.7)", textDecoration: "none",
-              fontFamily: "'DM Sans', sans-serif", fontSize: "0.9rem", letterSpacing: "0.04em", transition: "color 0.2s" }}
-              onMouseEnter={e => (e.currentTarget.style.color = "#60a5fa")}
-              onMouseLeave={e => (e.currentTarget.style.color = "rgba(255,255,255,0.7)")}
-            >{label}</a>
-          ))}
-          <a href="/book" className="fa-btn-primary" style={{ padding: "0.55rem 1.4rem", fontSize: "0.9rem", boxShadow: "none" }}>
-            Book Now
-          </a>
-        </div>
-        <a href="/book" className="fa-btn-primary nav-mobile-btn" style={{ padding: "0.55rem 1.2rem", fontSize: "0.85rem" }}>
-          Book Now
-        </a>
-      </nav>
-
-      {/* HERO */}
-      <section style={{ minHeight: "100vh", display: "flex", alignItems: "center", position: "relative",
-        overflow: "hidden", background: "#0a0f1c" }}>
-        <div style={{ position: "absolute", inset: 0,
-          backgroundImage: "linear-gradient(rgba(37,99,235,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(37,99,235,0.04) 1px, transparent 1px)",
-          backgroundSize: "60px 60px" }} />
-        <div style={{ position: "absolute", top: "15%", right: "-5%", width: "600px", height: "600px",
-          borderRadius: "50%", background: "radial-gradient(circle, rgba(37,99,235,0.12) 0%, transparent 70%)", pointerEvents: "none" }} />
-        <div style={{ position: "absolute", bottom: "-10%", left: "-5%", width: "500px", height: "500px",
-          borderRadius: "50%", background: "radial-gradient(circle, rgba(0,200,255,0.06) 0%, transparent 70%)", pointerEvents: "none" }} />
-        <div style={{ position: "absolute", right: "3%", top: "50%", transform: "translateY(-50%)",
-          fontFamily: "'Oswald', sans-serif", fontSize: "clamp(180px, 26vw, 360px)", fontWeight: 900,
-          color: "rgba(37,99,235,0.04)", userSelect: "none", letterSpacing: "-0.05em", lineHeight: 1 }}>
-          FA
-        </div>
-
-        <div style={{ position: "relative", maxWidth: "1200px", margin: "0 auto", padding: "8rem 2rem 4rem", width: "100%" }}>
-          <div style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem",
-            background: "rgba(37,99,235,0.1)", border: "1px solid rgba(37,99,235,0.3)",
-            borderRadius: "100px", padding: "0.35rem 1rem", marginBottom: "2rem",
-            opacity: heroLoaded ? 1 : 0, transform: heroLoaded ? "translateY(0)" : "translateY(16px)",
-            transition: "all 0.6s ease" }}>
-            <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#2563eb", display: "inline-block" }} />
-            <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "0.8rem", color: "#60a5fa",
-              letterSpacing: "0.08em", fontWeight: 600 }}>PALM BEACH · BROWARD · MARTIN</span>
-          </div>
-
-          <h1 style={{ fontFamily: "'Oswald', sans-serif", fontSize: "clamp(3rem, 7vw, 6.5rem)",
-            fontWeight: 700, lineHeight: 1.0, color: "#fff", margin: "0 0 1.5rem",
-            letterSpacing: "-0.02em", maxWidth: "700px",
-            opacity: heroLoaded ? 1 : 0, transform: heroLoaded ? "translateY(0)" : "translateY(24px)",
-            transition: "all 0.7s ease 0.1s" }}>
-            COMFORT,<br />
-            <span style={{ color: "#2563eb" }}>CONTROLLED.</span>
-          </h1>
-
-          <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "clamp(1rem, 1.5vw, 1.2rem)",
-            color: "rgba(255,255,255,0.6)", maxWidth: "480px", lineHeight: 1.7, marginBottom: "2.5rem",
-            opacity: heroLoaded ? 1 : 0, transform: heroLoaded ? "translateY(0)" : "translateY(24px)",
-            transition: "all 0.7s ease 0.2s" }}>
-            Licensed HVAC experts serving Palm Beach, Broward &amp; Martin counties.
-            AC installation, repair, and maintenance — done right the first time.
-          </p>
-
-          <div className="hero-btns" style={{ display: "flex", gap: "1rem", flexWrap: "wrap",
-            opacity: heroLoaded ? 1 : 0, transform: heroLoaded ? "translateY(0)" : "translateY(24px)",
-            transition: "all 0.7s ease 0.3s" }}>
-            <a href="/book" className="fa-btn-primary">BOOK A SERVICE &rarr;</a>
-            <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
-              <a href="tel:+15615775327" className="fa-btn-outline" style={{ justifyContent: "center" }}>
-                <Phone size={15} />
-                (561) 577-5327
-              </a>
-              <a href="tel:+15614034166" style={{ textAlign: "center", color: "rgba(255,255,255,0.45)", fontSize: "0.8rem", textDecoration: "none", letterSpacing: "0.04em" }}>
-                or (561) 403-4166
-              </a>
+      <div className="fa-page">
+        {/* License bar */}
+        <div style={{ background: NAVY, color: "#fff", fontSize: 14, fontWeight: 500, letterSpacing: "0.04em" }}>
+          <div className="fa-wrap" style={{ paddingTop: 10, paddingBottom: 10, display: "flex", flexWrap: "wrap", gap: "8px 24px", justifyContent: "space-between", alignItems: "center" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px 20px" }}>
+              <span>FL LIC. {LICENSE}</span>
+              <span style={{ opacity: 0.85 }}>Licensed &amp; Insured</span>
+              <span style={{ opacity: 0.85 }}>Family-owned</span>
+              <span style={{ opacity: 0.85 }}>24/7 Emergency Service</span>
             </div>
-          </div>
-
-          <div className="stats-row" style={{ display: "flex", gap: "3rem", marginTop: "5rem",
-            opacity: heroLoaded ? 1 : 0, transition: "all 0.8s ease 0.5s" }}>
-            {STATS.map(s => (
-              <div key={s.label}>
-                <div style={{ fontFamily: "'Oswald', sans-serif", fontSize: "2rem", fontWeight: 700, color: "#2563eb", lineHeight: 1 }}>{s.value}</div>
-                <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "0.8rem", color: "rgba(255,255,255,0.4)", marginTop: "0.3rem", letterSpacing: "0.04em" }}>{s.label}</div>
-              </div>
-            ))}
+            <a href={PHONE_TEL} style={{ color: "#fff", textDecoration: "none", fontWeight: 700 }}>{PHONE_DISPLAY}</a>
           </div>
         </div>
-        <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: "100px",
-          background: "linear-gradient(transparent, #0d1117)", pointerEvents: "none" }} />
-      </section>
 
-      {/* SERVICES */}
-      <section id="services" style={{ background: "#0d1117", padding: "6rem 2rem" }}>
-        <div ref={servicesReveal.ref} style={{ maxWidth: "1200px", margin: "0 auto" }}>
-          <div style={{ marginBottom: "4rem", opacity: servicesReveal.visible ? 1 : 0,
-            transform: servicesReveal.visible ? "translateY(0)" : "translateY(30px)", transition: "all 0.7s ease" }}>
-            <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "0.8rem", color: "#60a5fa",
-              letterSpacing: "0.15em", fontWeight: 600, marginBottom: "0.75rem" }}>WHAT WE DO</p>
-            <h2 style={{ fontFamily: "'Oswald', sans-serif", fontSize: "clamp(2rem, 4vw, 3.5rem)",
-              fontWeight: 700, color: "#fff", letterSpacing: "-0.01em", lineHeight: 1.1 }}>
-              FULL-SERVICE HVAC,<br />
-              <span style={{ color: "rgba(255,255,255,0.25)" }}>START TO FINISH.</span>
-            </h2>
-          </div>
-
-          <div className="grid-divider">
-            {SERVICES.map((s, i) => (
-              <div key={s.title} className="service-card" style={{
-                opacity: servicesReveal.visible ? 1 : 0,
-                transform: servicesReveal.visible ? "translateY(0)" : "translateY(30px)",
-                transition: `all 0.6s ease ${0.08 + i * 0.07}s`,
-              }}>
-                {s.badge && (
-                  <span style={{ position: "absolute", top: "1.5rem", right: "1.5rem",
-                    background: s.badge === "24/7" ? "rgba(0,200,100,0.15)" : "rgba(37,99,235,0.15)",
-                    color: s.badge === "24/7" ? "#00c864" : "#60a5fa",
-                    border: `1px solid ${s.badge === "24/7" ? "rgba(0,200,100,0.3)" : "rgba(37,99,235,0.3)"}`,
-                    borderRadius: "100px", padding: "0.2rem 0.7rem", fontSize: "0.7rem",
-                    fontFamily: "'DM Sans', sans-serif", fontWeight: 700, letterSpacing: "0.06em" }}>
-                    {s.badge}
-                  </span>
-                )}
-                <div style={{ marginBottom: "1.25rem", color: "#2563eb" }}>
-                  <s.Icon size={28} strokeWidth={1.5} />
-                </div>
-                <h3 style={{ fontFamily: "'Oswald', sans-serif", fontSize: "1.1rem", fontWeight: 600,
-                  color: "#fff", margin: "0 0 0.75rem", letterSpacing: "0.02em" }}>{s.title}</h3>
-                <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "0.9rem",
-                  color: "rgba(255,255,255,0.5)", lineHeight: 1.65, margin: 0 }}>{s.desc}</p>
-              </div>
-            ))}
-          </div>
-
-          <div style={{ textAlign: "center", marginTop: "3rem",
-            opacity: servicesReveal.visible ? 1 : 0, transition: "all 0.7s ease 0.6s" }}>
-            <a href="/book" style={{ display: "inline-block", border: "1px solid #2563eb", color: "#60a5fa",
-              padding: "0.9rem 2.5rem", borderRadius: "6px", textDecoration: "none",
-              fontFamily: "'Oswald', sans-serif", fontWeight: 600, fontSize: "1rem",
-              letterSpacing: "0.08em", transition: "all 0.2s" }}
-              onMouseEnter={e => { e.currentTarget.style.background = "#2563eb"; e.currentTarget.style.color = "#fff"; }}
-              onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "#60a5fa"; }}>
-              SCHEDULE YOUR SERVICE &rarr;
+        {/* Header */}
+        <header style={{ borderBottom: `1px solid ${LINE}`, background: "#fff" }}>
+          <div className="fa-wrap" style={{ paddingTop: 16, paddingBottom: 16, display: "flex", flexWrap: "wrap", gap: "16px 32px", alignItems: "center", justifyContent: "space-between" }}>
+            <a href="#top" aria-label="Ferdair HVAC home" style={{ display: "flex", alignItems: "center" }}>
+              <img src="/images/ferdair-logo-wide.png" alt="Ferdair LLC" style={{ height: 46, width: "auto", display: "block" }} />
             </a>
+            <nav aria-label="Main" className="fa-nav" style={{ display: "flex", flexWrap: "wrap", gap: "8px 28px", alignItems: "center", fontSize: 16 }}>
+              <a className="fa-nav-link" href="#services">Services</a>
+              <a className="fa-nav-link" href="#work">Our Work</a>
+              <a className="fa-nav-link" href="#about">About</a>
+              <a className="fa-nav-link" href="#quote">Free Quote</a>
+              <a className="fa-btn fa-btn-blue" href={PHONE_TEL} style={{ fontSize: 16, padding: "10px 20px", minHeight: 44 }}>Call Now</a>
+            </nav>
           </div>
-        </div>
-      </section>
+        </header>
 
-      {/* WHY US */}
-      <section id="about" style={{ background: "#0a0f1c", padding: "6rem 2rem", position: "relative", overflow: "hidden" }}>
-        <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%,-50%)",
-          width: "700px", height: "700px", borderRadius: "50%",
-          background: "radial-gradient(circle, rgba(37,99,235,0.05) 0%, transparent 65%)", pointerEvents: "none" }} />
-        <div ref={whyReveal.ref} style={{ maxWidth: "1200px", margin: "0 auto", position: "relative" }}>
-          <div className="why-split" style={{ display: "flex", gap: "5rem", alignItems: "center" }}>
-            <div style={{ flex: 1, opacity: whyReveal.visible ? 1 : 0,
-              transform: whyReveal.visible ? "translateX(0)" : "translateX(-30px)", transition: "all 0.7s ease" }}>
-              <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "0.8rem", color: "#60a5fa",
-                letterSpacing: "0.15em", fontWeight: 600, marginBottom: "0.75rem" }}>WHY FERDAIR</p>
-              <h2 style={{ fontFamily: "'Oswald', sans-serif", fontSize: "clamp(2rem, 3.5vw, 3rem)",
-                fontWeight: 700, color: "#fff", margin: "0 0 1.5rem", lineHeight: 1.1 }}>
-                THE HVAC COMPANY<br />
-                <span style={{ color: "rgba(255,255,255,0.25)" }}>THAT ACTUALLY CALLS BACK.</span>
-              </h2>
-              <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "1rem", color: "rgba(255,255,255,0.55)",
-                lineHeight: 1.8, marginBottom: "2rem" }}>
-                We're a family-owned HVAC company based in Lantana, serving Palm Beach, Broward and Martin counties. Every job gets a licensed
-                technician, honest diagnostics, and a straightforward price — no commission-driven upselling.
-              </p>
-              <a href="/book" className="fa-btn-primary">GET A FREE QUOTE &rarr;</a>
-            </div>
-            <div style={{ flex: 1 }}>
-              <div className="why-grid">
-                {WHY.map((p, i) => (
-                  <div key={p.title} className="why-card" style={{
-                    opacity: whyReveal.visible ? 1 : 0,
-                    transform: whyReveal.visible ? "translateY(0)" : "translateY(20px)",
-                    transition: `all 0.6s ease ${0.15 + i * 0.1}s` }}>
-                    <div style={{ marginBottom: "0.75rem", color: "#2563eb" }}>
-                      <p.Icon size={24} strokeWidth={1.5} />
+        <main>
+          {/* Hero */}
+          <section id="top">
+            <div className="fa-wrap" style={{ paddingTop: 32 }}>
+              <div className="fa-hero">
+                <div className="fa-hero-photo">
+                  <img src={HERO_PHOTO.src} alt={HERO_PHOTO.alt} />
+                </div>
+                <div className="fa-hero-panel">
+                  <p style={{ margin: 0, fontSize: 14, fontWeight: 700, letterSpacing: "0.16em" }}>LICENSED • INSURED • FAMILY-OWNED</p>
+                  <h1 style={{ margin: 0, fontFamily: "'Barlow Condensed', sans-serif", fontStyle: "italic", fontWeight: 800, fontSize: 60, lineHeight: 0.98, letterSpacing: "-0.01em", color: "#fff" }}>
+                    AC repair &amp; installation, done right the first time.
+                  </h1>
+                  <p style={{ margin: 0, fontSize: 15, fontWeight: 700, letterSpacing: "0.08em", color: "#CFE0F3" }}>FLORIDA LICENSE {LICENSE}</p>
+                  <p style={{ margin: 0, fontSize: 18, lineHeight: 1.55, color: "#EAF2FB" }}>
+                    Repairs, replacements, heat pumps, duct work and maintenance for homes and businesses across Palm Beach, Broward and Martin counties. Upfront price before we start.
+                  </p>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 6 }}>
+                    <a className="fa-btn fa-btn-white" href={PHONE_TEL}>CALL {PHONE_DISPLAY}</a>
+                    <a className="fa-btn fa-btn-ghost" href="#quote">GET A FREE QUOTE</a>
+                  </div>
+                </div>
+              </div>
+              <div className="fa-trust">
+                {TRUST.map(({ Icon, title, desc }) => (
+                  <div key={title}>
+                    <Icon size={28} color={BLUE} strokeWidth={2} aria-hidden="true" />
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: 17 }}>{title}</div>
+                      <div style={{ color: MUTED, fontSize: 15 }}>{desc}</div>
                     </div>
-                    <h4 style={{ fontFamily: "'Oswald', sans-serif", fontSize: "1rem", fontWeight: 600,
-                      color: "#fff", margin: "0 0 0.5rem" }}>{p.title}</h4>
-                    <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "0.85rem",
-                      color: "rgba(255,255,255,0.45)", lineHeight: 1.6, margin: 0 }}>{p.desc}</p>
                   </div>
                 ))}
               </div>
             </div>
-          </div>
-        </div>
-      </section>
+          </section>
 
-      {/* CTA */}
-      <section id="contact" style={{ background: "#0d1117", padding: "6rem 2rem" }}>
-        <div ref={ctaReveal.ref} style={{ maxWidth: "800px", margin: "0 auto", textAlign: "center",
-          opacity: ctaReveal.visible ? 1 : 0, transform: ctaReveal.visible ? "translateY(0)" : "translateY(30px)",
-          transition: "all 0.7s ease" }}>
-          <div style={{ background: "rgba(37,99,235,0.07)", border: "1px solid rgba(37,99,235,0.18)",
-            borderRadius: "16px", padding: "4rem 3rem" }}>
-            <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "0.8rem", color: "#60a5fa",
-              letterSpacing: "0.15em", fontWeight: 600, marginBottom: "1rem" }}>READY TO GET STARTED?</p>
-            <h2 style={{ fontFamily: "'Oswald', sans-serif", fontSize: "clamp(2.2rem, 5vw, 4rem)",
-              fontWeight: 700, color: "#fff", margin: "0 0 1rem", lineHeight: 1.05 }}>
-              YOUR COMFORT<br />IS ONE CALL AWAY.
-            </h2>
-            <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "1rem", color: "rgba(255,255,255,0.5)",
-              lineHeight: 1.7, marginBottom: "2.5rem" }}>
-              Book online in under 2 minutes. Pick your service, choose a time, and a licensed
-              technician will confirm your appointment.
-            </p>
-            <div style={{ display: "flex", gap: "1rem", justifyContent: "center", flexWrap: "wrap" }}>
-              <a href="/book" className="fa-btn-primary" style={{ fontSize: "1.1rem", padding: "1.1rem 3rem",
-                boxShadow: "0 0 50px rgba(37,99,235,0.35)" }}>BOOK NOW &rarr;</a>
-              <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", alignItems: "center" }}>
-                <a href="tel:+15615775327" className="fa-btn-outline" style={{ padding: "1.1rem 2.5rem" }}>
-                  <Phone size={16} />
-                  (561) 577-5327
-                </a>
-                <a href="tel:+15614034166" style={{ color: "rgba(255,255,255,0.45)", fontSize: "0.8rem", textDecoration: "none", letterSpacing: "0.04em" }}>
-                  or (561) 403-4166
-                </a>
+          {/* Quote form */}
+          <section id="quote" style={{ background: TINT, marginTop: 72, scrollMarginTop: 16 }}>
+            <div className="fa-wrap" style={{ paddingTop: 72, paddingBottom: 72, display: "flex", flexWrap: "wrap", gap: 48, alignItems: "flex-start" }}>
+              <div style={{ flex: "1 1 340px", minWidth: 0, display: "flex", flexDirection: "column", gap: 16 }}>
+                <Eyebrow>FREE QUOTE</Eyebrow>
+                <h2 className="fa-h fa-h2" style={{ fontSize: 48 }}>Tell us what's going on. We'll call you back.</h2>
+                <p style={{ margin: 0, fontSize: 18, lineHeight: 1.6, color: BODY }}>
+                  Send your info and a licensed tech will reach out to confirm a time. Need help right now? Call us — we answer 24/7 for emergencies.
+                </p>
+                <a href={PHONE_TEL} style={{ color: NAVY, fontWeight: 700, fontSize: 26, textDecoration: "none", marginTop: 8 }}>{PHONE_DISPLAY}</a>
+                <p style={{ margin: 0, color: MUTED, fontSize: 15 }}>451 Oleander Rd, Lantana, FL 33462</p>
+              </div>
+              <QuoteForm />
+            </div>
+          </section>
+
+          {/* Services */}
+          <section id="services">
+            <div className="fa-wrap" style={{ paddingTop: 88, paddingBottom: 24 }}>
+              <Eyebrow>WHAT WE DO</Eyebrow>
+              <h2 className="fa-h fa-h2" style={{ fontSize: 48, margin: "10px 0 40px" }}>Full-service HVAC, homes and businesses.</h2>
+              <div className="fa-cards">
+                {SERVICES.map((s) => (
+                  <div key={s.title} className="fa-card">
+                    <h3 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: NAVY }}>{s.title}</h3>
+                    <p style={{ margin: 0, color: BODY, lineHeight: 1.6 }}>{s.desc}</p>
+                  </div>
+                ))}
               </div>
             </div>
-          </div>
-        </div>
-      </section>
+          </section>
 
-      {/* FOOTER */}
-      <footer style={{ background: "#0a0f1c", borderTop: "1px solid rgba(255,255,255,0.06)", padding: "2rem 2rem" }}>
-        <div style={{ maxWidth: "1200px", margin: "0 auto", display: "flex",
-          alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "1rem" }}>
-          <span style={{ fontFamily: "'Oswald', sans-serif", fontSize: "1.2rem", fontWeight: 700, letterSpacing: "0.06em", color: "#fff" }}>
-            FERD<span style={{ color: "#2563eb" }}>AIR</span>
-          </span>
-          <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "0.8rem", color: "rgba(255,255,255,0.3)" }}>
-            &copy; {new Date().getFullYear()} Ferdair LLC &middot; 451 Oleander Rd, Lantana, FL 33462 &middot; Lic. CAC1822074 &middot; Licensed & Insured
-          </p>
-          <a href="/book" style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "0.85rem",
-            color: "#60a5fa", textDecoration: "none", fontWeight: 600 }}>Book Service &rarr;</a>
-        </div>
-      </footer>
+          {/* Recent work */}
+          <section id="work">
+            <div className="fa-wrap" style={{ paddingTop: 72, paddingBottom: 72 }}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "12px 24px", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 32 }}>
+                <div>
+                  <Eyebrow>RECENT WORK</Eyebrow>
+                  <h2 className="fa-h fa-h2" style={{ fontSize: 48, marginTop: 10 }}>Real jobs. Real crew.</h2>
+                </div>
+                <a href="#quote" style={{ fontWeight: 700, fontSize: 17, display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  Start your project <ArrowRight size={18} aria-hidden="true" />
+                </a>
+              </div>
+              <div className="fa-gallery">
+                {WORK.map((w) => (
+                  <figure key={w.src} style={{ margin: 0, display: "flex", flexDirection: "column", gap: 10 }}>
+                    <img src={w.src} alt={w.alt} loading="lazy" />
+                    <figcaption style={{ fontWeight: 600, color: BODY }}>{w.caption}</figcaption>
+                  </figure>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* Why Ferdair */}
+          <section id="about" style={{ background: NAVY, color: "#fff" }}>
+            <div className="fa-wrap" style={{ paddingTop: 80, paddingBottom: 80, display: "flex", flexWrap: "wrap", gap: 48, alignItems: "center" }}>
+              <div style={{ flex: "1 1 460px", minWidth: 0, display: "flex", flexDirection: "column", gap: 18 }}>
+                <Eyebrow color="#9CC1E8">WHY FERDAIR</Eyebrow>
+                <h2 className="fa-h fa-h2" style={{ fontSize: 48, color: "#fff" }}>The HVAC company that actually calls back.</h2>
+                <p style={{ margin: 0, fontSize: 18, lineHeight: 1.65, color: "#DCE7F4" }}>
+                  We're a family-owned company based in Lantana with 20+ years of experience. Every job gets honest diagnostics and a straightforward price before we start — no runaround, no pressure.
+                </p>
+              </div>
+              <div className="fa-why-grid">
+                {WHY.map((w) => (
+                  <div key={w.title} style={{ background: "#16376B", borderRadius: 10, padding: 24 }}>
+                    <div style={{ fontWeight: 700, fontSize: 19, marginBottom: 6 }}>{w.title}</div>
+                    <div style={{ color: "#DCE7F4", lineHeight: 1.5 }}>{w.desc}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* CTA band */}
+          <section>
+            <div className="fa-wrap" style={{ paddingTop: 72, paddingBottom: 72, display: "flex", flexWrap: "wrap", gap: 24, justifyContent: "space-between", alignItems: "center" }}>
+              <div style={{ flex: "1 1 520px", minWidth: 0 }}>
+                <h2 className="fa-h" style={{ fontSize: 40, lineHeight: 1.05, marginBottom: 10 }}>AC out? We're one call away.</h2>
+                <p style={{ margin: 0, fontSize: 18, color: BODY }}>
+                  Serving Palm Beach, Broward and Martin counties — Lantana, Boynton Beach, Lake Worth, Delray, Boca, Deerfield, Fort Lauderdale, Stuart and more.
+                </p>
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+                <a className="fa-btn fa-btn-blue" href={PHONE_TEL}>CALL {PHONE_DISPLAY}</a>
+                <a className="fa-btn fa-btn-outline" href="#quote">FREE QUOTE</a>
+              </div>
+            </div>
+          </section>
+        </main>
+
+        <footer style={{ borderTop: `1px solid ${LINE}`, background: "#F7F9FC" }}>
+          <div className="fa-wrap" style={{ paddingTop: 36, paddingBottom: 36, display: "flex", flexWrap: "wrap", gap: "16px 40px", justifyContent: "space-between", alignItems: "center", color: MUTED, fontSize: 15 }}>
+            <img src="/images/ferdair-logo-wide.png" alt="Ferdair LLC" style={{ height: 34, width: "auto", display: "block" }} />
+            <span>451 Oleander Rd, Lantana, FL 33462</span>
+            <span>FL License {LICENSE} · Licensed &amp; Insured</span>
+            <span>© {new Date().getFullYear()} Ferdair LLC</span>
+          </div>
+        </footer>
+      </div>
     </>
   );
 }
