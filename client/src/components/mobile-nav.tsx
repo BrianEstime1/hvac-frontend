@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Home, Users, Calendar, FileText, Package, ClipboardList } from "lucide-react";
+import { Home, Users, Calendar, FileText, Package, ClipboardList, FileSignature } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const navItems = [
@@ -8,6 +8,7 @@ const navItems = [
   { title: "Invoices",  url: "/invoices",     icon: FileText },
   { title: "Appts",     url: "/appointments", icon: Calendar },
   { title: "Quotes",    url: "/quotes",       icon: ClipboardList },
+  { title: "Contracts", url: "/contracts",    icon: FileSignature },
   { title: "Parts",     url: "/inventory",    icon: Package },
 ];
 
