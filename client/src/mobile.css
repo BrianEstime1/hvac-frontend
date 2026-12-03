@@ -19,6 +19,13 @@
   -webkit-backdrop-filter: blur(12px);
 }
 
+/* Each item is wrapped in a Link <a>, so the anchor is the flex child */
+.mobile-bottom-nav > a {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+}
+
 .mobile-nav-item {
   flex: 1;
   display: flex;

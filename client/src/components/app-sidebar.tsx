@@ -5,6 +5,7 @@ import {
   Package,
   FileText,
   QuoteIcon,
+  FileSignature,
   LogOut,
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
@@ -47,6 +48,11 @@ const menuItems = [
     title: "Quotes",
     url: "/quotes",
     icon: QuoteIcon,
+  },
+  {
+    title: "Contracts",
+    url: "/contracts",
+    icon: FileSignature,
   },
   {
     title: "Inventory",

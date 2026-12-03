@@ -18,6 +18,8 @@ import BookingPortal from "@/pages/book";
 import LandingPage from "@/pages/landing";
 import SignPage from "@/pages/sign";
 import SignQuotePage from "@/pages/sign-quote";
+import Contracts from "@/pages/contracts";
+import SignContractPage from "@/pages/sign-contract";
 import { isAuthenticated } from "@/lib/auth";
 
 // The installed PWA is the manager app — it should never land on the
@@ -75,6 +77,7 @@ function AppLayout() {
                 <Route path="/appointments" component={Appointments} />
                 <Route path="/invoices" component={Invoices} />
                 <Route path="/quotes" component={Quotes} />
+                <Route path="/contracts" component={Contracts} />
                 <Route path="/inventory" component={Inventory} />
                 <Route path="/">
                   {() => <Redirect to="/dashboard" />}
@@ -99,6 +102,7 @@ function App() {
           <Route path="/book" component={BookingPortal} />
           <Route path="/sign/:token" component={SignPage} />
           <Route path="/sign-quote/:token" component={SignQuotePage} />
+          <Route path="/sign-contract/:token" component={SignContractPage} />
           <Route path="/" component={HomeRoute} />
           <Route path="/:rest*">
             {() => <AppLayout />}
