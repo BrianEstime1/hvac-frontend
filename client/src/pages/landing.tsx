@@ -3,8 +3,8 @@ import { Clock, Zap, ShieldCheck, CalendarClock, ArrowRight } from "lucide-react
 
 const API_BASE = import.meta.env.VITE_API_URL || "https://hvac-management-api.onrender.com";
 
-const PHONE_DISPLAY = "(561) 403-4166";
-const PHONE_TEL = "tel:+15614034166";
+const PHONE_DISPLAY = "(561) 577-5327";
+const PHONE_TEL = "tel:+15615775327";
 const LICENSE = "CAC1822074";
 
 const BLUE = "#125EA6";
