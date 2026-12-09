@@ -47,7 +47,7 @@ const SERVICES = [
   { title: "AC Repair", desc: "Fast diagnostics and an honest fix. No commission-driven upselling." },
   { title: "Installation & Replacement", desc: "New condensers and air handlers, sized right, strapped down and set level to code." },
   { title: "Maintenance & Tune-ups", desc: "Yearly service that keeps Florida systems running and catches problems early." },
-  { title: "Heat Pumps", desc: "Install, repair and service for year-round comfort." },
+  { title: "Mini-Splits & Heat Pumps", desc: "Ductless mini-splits for rooms without ductwork, plus heat pump install, repair and service." },
   { title: "Duct Work & Air Quality", desc: "Duct repair, sealing and cleaning for cleaner, more even air." },
   { title: "Commercial & Rooftop", desc: "Condos, offices and crane-set rooftop equipment, planned for minimal downtime." },
 ];
@@ -57,6 +57,8 @@ const WORK = [
   { src: "/images/install-blue-house.jpg", alt: "New condenser installed beside a home", caption: "Residential system replacement" },
   { src: "/images/air-handler.jpg", alt: "New air handler installed in a closet", caption: "New air handler, closet install" },
   { src: "/images/install-gray.jpg", alt: "New condenser on a concrete pad", caption: "Condenser changeout" },
+  { src: "/images/mini-split-indoor.jpg", alt: "New ductless mini-split head mounted on a bedroom wall", caption: "Ductless mini-split, indoor head" },
+  { src: "/images/mini-split-outdoor.jpg", alt: "Mini-split outdoor unit wall-mounted with line set cover and disconnect", caption: "Mini-split outdoor unit, wall-mounted" },
 ];
 
 const WHY = [
@@ -219,7 +221,7 @@ export default function LandingPage() {
         .fa-link-btn { align-self: flex-start; background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: ${BLUE}; cursor: pointer; text-decoration: underline; min-height: 44px; }
         .fa-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
         .fa-card { border: 1px solid ${LINE}; border-radius: 10px; padding: 28px; display: flex; flex-direction: column; gap: 10px; }
-        .fa-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+        .fa-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
         .fa-gallery img { width: 100%; height: 340px; object-fit: cover; border-radius: 8px; display: block; }
         .fa-why-grid { flex: 1 1 460px; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
         @media (max-width: 640px) {
